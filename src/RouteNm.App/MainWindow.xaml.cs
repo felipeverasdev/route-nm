@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Input;
 using RouteNm.App.Services;
 using RouteNm.App.ViewModels;
@@ -69,6 +69,18 @@ public partial class MainWindow : Window
     private void ShortcutsButton_OnClick(object sender, RoutedEventArgs e) => ShowShortcutsDialog();
 
     private void HelpCommand_OnExecuted(object sender, ExecutedRoutedEventArgs e) => ShowShortcutsDialog();
+
+    private void SettingsButton_OnClick(object sender, RoutedEventArgs e) => ShowSettingsDialog();
+
+    private void SettingsCommand_OnExecuted(object sender, ExecutedRoutedEventArgs e) => ShowSettingsDialog();
+
+    private void CloseButton_OnClick(object sender, RoutedEventArgs e) => Close();
+
+    private void ShowSettingsDialog()
+    {
+        var dialog = new SettingsWindow(_viewModel) { Owner = this };
+        dialog.ShowDialog();
+    }
 
     private void ShowShortcutsDialog()
     {
