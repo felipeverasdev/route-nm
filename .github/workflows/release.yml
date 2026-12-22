@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Run unit tests
+        run: dotnet test -c Release
+
+      - name: Publish single-file Windows executable
+        run: |
+          dotnet publish src/RouteNm.App/RouteNm.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o publish
+          Move-Item -Path publish/RouteNm.exe -Destination publish/RouteNm-win-x64.exe -Force
+          $hash = (Get-FileHash -Path publish/RouteNm-win-x64.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  RouteNm-win-x64.exe" | Set-Content -Path publish/RouteNm-win-x64.exe.sha256 -Encoding ASCII
+        shell: pwsh
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" `
+            publish/RouteNm-win-x64.exe `
+            publish/RouteNm-win-x64.exe.sha256 `
+            --title "RouteNM ${{ github.ref_name }}" `
+            --generate-notes
+        shell: pwsh
