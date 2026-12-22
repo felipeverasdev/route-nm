@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -10,7 +10,18 @@
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
     <AssemblyName>RouteNm</AssemblyName>
     <RootNamespace>RouteNm.App</RootNamespace>
+    <ApplicationIcon>Assets\RouteNm.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <Product>RouteNM</Product>
+    <Description>Accessible great-circle distance calculator in nautical miles for virtual pilots.</Description>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\RouteNm.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\RouteNm.Core\RouteNm.Core.csproj" />

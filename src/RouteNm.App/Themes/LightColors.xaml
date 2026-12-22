@@ -3,6 +3,7 @@
     <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F5F7FA" />
     <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="SubtleSurfaceBrush" Color="#EEF2F6" />
+    <SolidColorBrush x:Key="HoverSurfaceBrush" Color="#E2E8F0" />
     <SolidColorBrush x:Key="CardBorderBrush" Color="#C7D0DB" />
     <SolidColorBrush x:Key="PrimaryTextBrush" Color="#111827" />
     <SolidColorBrush x:Key="SecondaryTextBrush" Color="#374151" />

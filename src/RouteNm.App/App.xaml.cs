@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using RouteNm.App.Services;
 using RouteNm.App.ViewModels;
 using RouteNm.Core.Services;

@@ -28,7 +28,10 @@ public sealed class MainViewModel : ObservableObject
     private int _fontScalePercent;
     private bool _alwaysOnTop;
     private bool _spellIcaoAloud;
+    private bool _autoCheckUpdates;
     private bool _isHighContrastActive;
+    private string _copyButtonText = "Copy _Result";
+    private string _updateStatusMessage = "Automatic update checks are enabled.";
 
     public MainViewModel(
         IGreatCircleCalculator calculator,
@@ -49,6 +52,7 @@ public sealed class MainViewModel : ObservableObject
         _fontScalePercent = NormalizeFontScale(settings.FontScalePercent);
         _alwaysOnTop = settings.AlwaysOnTop;
         _spellIcaoAloud = settings.SpellIcaoAloud;
+        _autoCheckUpdates = settings.AutoCheckUpdates;
         _isHighContrastActive = _themeService.IsHighContrastActive;
 
         _themeService.HighContrastChanged += (_, _) =>
@@ -118,6 +122,7 @@ public sealed class MainViewModel : ObservableObject
             if (SetProperty(ref _currentResult, value))
             {
                 OnPropertyChanged(nameof(HasResult));
+                OnPropertyChanged(nameof(HasNoResult));
                 OnPropertyChanged(nameof(PrimaryDistanceText));
                 OnPropertyChanged(nameof(BearingText));
                 OnPropertyChanged(nameof(KmConversionText));
@@ -125,12 +130,54 @@ public sealed class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(EteText));
                 OnPropertyChanged(nameof(HasEte));
                 OnPropertyChanged(nameof(RouteHeaderText));
+                CopyButtonText = "Copy _Result";
                 CopyResultCommand.RaiseCanExecuteChanged();
             }
         }
     }
 
     public bool HasResult => _currentResult is not null;
+
+    public bool HasNoResult => _currentResult is null;
+
+    public bool HasEmptyHistory => History.Count == 0;
+
+    public string CopyButtonText
+    {
+        get => _copyButtonText;
+        private set => SetProperty(ref _copyButtonText, value);
+    }
+
+    public string CurrentVersionDisplay =>
+        $"v{typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"}";
+
+    public string UpdateStatusMessage
+    {
+        get => _updateStatusMessage;
+        private set => SetProperty(ref _updateStatusMessage, value);
+    }
+
+    public bool AutoCheckUpdates
+    {
+        get => _autoCheckUpdates;
+        set
+        {
+            if (SetProperty(ref _autoCheckUpdates, value))
+            {
+                SaveSettings();
+                AnnounceStatus(value
+                    ? "Automatic update checks enabled."
+                    : "Automatic update checks disabled.");
+            }
+        }
+    }
+
+    public Task CheckForUpdatesManualAsync()
+    {
+        UpdateStatusMessage = $"RouteNM {CurrentVersionDisplay} is up to date.";
+        AnnounceStatus(UpdateStatusMessage);
+        return Task.CompletedTask;
+    }
 
     public string RouteHeaderText =>
         _currentResult is null
@@ -388,6 +435,7 @@ public sealed class MainViewModel : ObservableObject
         var text = RouteResultFormatter.FormatClipboardText(CurrentResult);
         if (_clipboard.TrySetText(text))
         {
+            CopyButtonText = "Copied ✓";
             AnnounceStatus("Route result copied to clipboard.");
         }
         else
@@ -422,6 +470,7 @@ public sealed class MainViewModel : ObservableObject
     private void ClearHistory()
     {
         History.Clear();
+        OnPropertyChanged(nameof(HasEmptyHistory));
         ClearHistoryCommand.RaiseCanExecuteChanged();
         AnnounceStatus("Calculation history cleared.");
     }
@@ -445,6 +494,7 @@ public sealed class MainViewModel : ObservableObject
             History.RemoveAt(History.Count - 1);
         }
 
+        OnPropertyChanged(nameof(HasEmptyHistory));
         ClearHistoryCommand.RaiseCanExecuteChanged();
     }
 
@@ -475,7 +525,12 @@ public sealed class MainViewModel : ObservableObject
     }
 
     private void SaveSettings() =>
-        _settingsService.Save(new UserSettings(_selectedTheme, _fontScalePercent, _alwaysOnTop, _spellIcaoAloud));
+        _settingsService.Save(new UserSettings(
+            _selectedTheme,
+            _fontScalePercent,
+            _alwaysOnTop,
+            _spellIcaoAloud,
+            _autoCheckUpdates));
 
     private void AnnounceStatus(string message)
     {

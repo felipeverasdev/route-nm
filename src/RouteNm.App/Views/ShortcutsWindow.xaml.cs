@@ -24,8 +24,10 @@ public partial class ShortcutsWindow : Window
             new("Ctrl + L or Alt + L", "Clear all inputs and current result"),
             new("Alt + H", "Focus Recent History list"),
             new("Ctrl + T", "Toggle Always on Top"),
+            new("Ctrl + ,", "Open Settings dialog"),
             new("Ctrl + + / Ctrl + - / Ctrl + 0", "Increase, decrease, or reset text size"),
-            new("F1", "Open this Keyboard Shortcuts dialog")
+            new("F1", "Open this Keyboard Shortcuts dialog"),
+            new("Alt + F4", "Close RouteNM")
         };
     }
 
