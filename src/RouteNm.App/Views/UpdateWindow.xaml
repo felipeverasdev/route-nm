@@ -1,0 +1,197 @@
+<Window x:Class="RouteNm.App.Views.UpdateWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Software Update — RouteNM"
+        Icon="/Assets/RouteNm.ico"
+        Width="540"
+        Height="440"
+        MinWidth="440"
+        MinHeight="360"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource PrimaryTextBrush}"
+        AutomationProperties.Name="RouteNM Software Update Dialog">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="PoliteLiveRegion"
+                   Width="1"
+                   Height="1"
+                   Opacity="0.01"
+                   IsHitTestVisible="False"
+                   AutomationProperties.LiveSetting="Polite"
+                   AutomationProperties.Name="Update status announcement" />
+
+        <TextBlock x:Name="AssertiveLiveRegion"
+                   Width="1"
+                   Height="1"
+                   Opacity="0.01"
+                   IsHitTestVisible="False"
+                   AutomationProperties.LiveSetting="Assertive"
+                   AutomationProperties.Name="Update error alert" />
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="Software Update"
+                       FontSize="{DynamicResource TitleFontSize}"
+                       FontWeight="Bold" />
+            <TextBlock FontSize="{DynamicResource SmallFontSize}"
+                       Foreground="{DynamicResource SecondaryTextBrush}"
+                       Margin="0,2,0,0">
+                <Run Text="Installed: " />
+                <Run Text="{Binding CurrentVersionDisplay, Mode=OneWay}" />
+                <Run Text="  ·  Available: " />
+                <Run Text="{Binding LatestVersionDisplay, Mode=OneWay}" FontWeight="SemiBold" />
+            </TextBlock>
+        </StackPanel>
+
+        <!-- Stage Content -->
+        <Grid Grid.Row="1" Margin="0,0,0,16">
+            <!-- Stage 1: Prompt Download -->
+            <Grid Visibility="{Binding IsPromptDownload, Converter={StaticResource BoolToVisibility}}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0"
+                           Text="{Binding PromptDownloadMessage}"
+                           TextWrapping="Wrap"
+                           FontWeight="SemiBold"
+                           Margin="0,0,0,12" />
+
+                <TextBlock Grid.Row="1"
+                           Text="Release Notes"
+                           FontSize="{DynamicResource SmallFontSize}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource SecondaryTextBrush}"
+                           Margin="0,0,0,4" />
+
+                <TextBox Grid.Row="2"
+                         Text="{Binding ReleaseNotesText, Mode=OneWay}"
+                         IsReadOnly="True"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         VerticalContentAlignment="Top"
+                         Padding="10"
+                         AutomationProperties.Name="Release notes" />
+            </Grid>
+
+            <!-- Stage 2: Downloading -->
+            <StackPanel Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVisibility}}"
+                        VerticalAlignment="Center">
+                <TextBlock Text="Downloading update package..."
+                           FontWeight="SemiBold"
+                           Margin="0,0,0,10" />
+                <ProgressBar Minimum="0"
+                             Maximum="100"
+                             Value="{Binding DownloadProgress, Mode=OneWay}"
+                             Height="20"
+                             AutomationProperties.Name="Download progress"
+                             Margin="0,0,0,8" />
+                <TextBlock Text="{Binding ProgressPercentText}"
+                           FontSize="{DynamicResource SmallFontSize}"
+                           Foreground="{DynamicResource SecondaryTextBrush}" />
+            </StackPanel>
+
+            <!-- Stage 3: Prompt Install & Restart -->
+            <Border Visibility="{Binding IsPromptInstall, Converter={StaticResource BoolToVisibility}}"
+                    Style="{StaticResource CardBorderStyle}"
+                    VerticalAlignment="Center">
+                <TextBlock Text="{Binding PromptInstallMessage}"
+                           TextWrapping="Wrap"
+                           FontWeight="SemiBold" />
+            </Border>
+
+            <!-- Stage 3b: Dev Mode Download Complete -->
+            <Border Visibility="{Binding IsCompletedDevMode, Converter={StaticResource BoolToVisibility}}"
+                    Style="{StaticResource CardBorderStyle}"
+                    VerticalAlignment="Center">
+                <TextBlock Text="{Binding DevModeCompletedMessage}"
+                           TextWrapping="Wrap" />
+            </Border>
+
+            <!-- Stage 4: Error -->
+            <Border Visibility="{Binding IsError, Converter={StaticResource BoolToVisibility}}"
+                    Background="{DynamicResource ErrorBackgroundBrush}"
+                    BorderBrush="{DynamicResource ErrorBorderBrush}"
+                    BorderThickness="1.5"
+                    CornerRadius="8"
+                    Padding="14"
+                    VerticalAlignment="Center">
+                <TextBlock Text="{Binding ErrorMessage}"
+                           Foreground="{DynamicResource ErrorTextBrush}"
+                           FontWeight="SemiBold"
+                           TextWrapping="Wrap" />
+            </Border>
+        </Grid>
+
+        <!-- Action Buttons -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <!-- PromptDownload buttons -->
+            <StackPanel Visibility="{Binding IsPromptDownload, Converter={StaticResource BoolToVisibility}}"
+                        Orientation="Horizontal">
+                <Button Content="Not _Now"
+                        IsCancel="True"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Margin="0,0,10,0"
+                        Click="CloseButton_OnClick" />
+                <Button Content="_Download Update"
+                        Command="{Binding DownloadCommand}"
+                        IsDefault="True"
+                        Style="{StaticResource PrimaryButtonStyle}" />
+            </StackPanel>
+
+            <!-- Downloading buttons -->
+            <StackPanel Visibility="{Binding IsDownloading, Converter={StaticResource BoolToVisibility}}"
+                        Orientation="Horizontal">
+                <Button Content="_Cancel Download"
+                        Command="{Binding CancelDownloadCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}" />
+            </StackPanel>
+
+            <!-- PromptInstall buttons -->
+            <StackPanel Visibility="{Binding IsPromptInstall, Converter={StaticResource BoolToVisibility}}"
+                        Orientation="Horizontal">
+                <Button Content="_Later"
+                        IsCancel="True"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Margin="0,0,10,0"
+                        Click="CloseButton_OnClick" />
+                <Button Content="_Install &amp; Restart"
+                        Command="{Binding InstallAndRestartCommand}"
+                        IsDefault="True"
+                        Style="{StaticResource PrimaryButtonStyle}" />
+            </StackPanel>
+
+            <!-- DevMode Complete buttons -->
+            <StackPanel Visibility="{Binding IsCompletedDevMode, Converter={StaticResource BoolToVisibility}}"
+                        Orientation="Horizontal">
+                <Button Content="_Close"
+                        IsCancel="True"
+                        IsDefault="True"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Click="CloseButton_OnClick" />
+            </StackPanel>
+
+            <!-- Error buttons -->
+            <StackPanel Visibility="{Binding IsError, Converter={StaticResource BoolToVisibility}}"
+                        Orientation="Horizontal">
+                <Button Content="_Close"
+                        IsCancel="True"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Margin="0,0,10,0"
+                        Click="CloseButton_OnClick" />
+                <Button Content="_Retry Download"
+                        Command="{Binding DownloadCommand}"
+                        Style="{StaticResource PrimaryButtonStyle}" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</Window>

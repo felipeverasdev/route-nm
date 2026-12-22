@@ -251,4 +251,14 @@ public sealed class MainViewModelTests
         Assert.True(vm.IsHighContrastActive);
         Assert.False(vm.CanSelectTheme);
     }
+
+    [Fact]
+    public void AutoCheckUpdates_TogglesAndPersistsSetting()
+    {
+        var (vm, _, _, _, settings) = CreateSut();
+        Assert.True(vm.AutoCheckUpdates);
+
+        vm.AutoCheckUpdates = false;
+        Assert.False(settings.Current.AutoCheckUpdates);
+    }
 }
