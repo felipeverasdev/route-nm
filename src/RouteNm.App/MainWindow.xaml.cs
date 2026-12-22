@@ -9,16 +9,23 @@ namespace RouteNm.App;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
+    private readonly IUpdateService _updateService;
 
-    public MainWindow(MainViewModel viewModel, WpfAccessibilityAnnouncer announcer)
+    public MainWindow(
+        MainViewModel viewModel,
+        WpfAccessibilityAnnouncer announcer,
+        IUpdateService updateService)
     {
         InitializeComponent();
 
         _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+        _updateService = updateService ?? throw new ArgumentNullException(nameof(updateService));
         ArgumentNullException.ThrowIfNull(announcer);
 
         DataContext = _viewModel;
         announcer.Attach(PoliteLiveRegion, AssertiveLiveRegion);
+
+        _viewModel.UpdateAvailableDetected += OnUpdateAvailableDetected;
 
         OriginPickerControl.AirportCommitted += (_, _) => _viewModel.NotifyAirportSelected(_viewModel.OriginPicker);
         DestinationPickerControl.AirportCommitted += (_, _) => _viewModel.NotifyAirportSelected(_viewModel.DestinationPicker);
@@ -86,5 +93,17 @@ public partial class MainWindow : Window
     {
         var dialog = new ShortcutsWindow { Owner = this };
         dialog.ShowDialog();
+    }
+
+    private void OnUpdateAvailableDetected(object? sender, ReleaseUpdateInfo release)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            var dialog = new UpdateWindow(release, _updateService, () => Application.Current.Shutdown())
+            {
+                Owner = this
+            };
+            dialog.ShowDialog();
+        });
     }
 }

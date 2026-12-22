@@ -16,6 +16,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly IClipboardService _clipboard;
     private readonly IThemeService _themeService;
     private readonly ISettingsService _settingsService;
+    private readonly IUpdateService? _updateService;
 
     private IAirportCatalog? _catalog;
     private string _cruiseSpeedText = string.Empty;
@@ -39,13 +40,15 @@ public sealed class MainViewModel : ObservableObject
         IClipboardService clipboard,
         IThemeService themeService,
         ISettingsService settingsService,
-        IAirportCatalog? initialCatalog = null)
+        IAirportCatalog? initialCatalog = null,
+        IUpdateService? updateService = null)
     {
         _calculator = calculator ?? throw new ArgumentNullException(nameof(calculator));
         _announcer = announcer ?? throw new ArgumentNullException(nameof(announcer));
         _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         _themeService = themeService ?? throw new ArgumentNullException(nameof(themeService));
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
+        _updateService = updateService;
 
         var settings = _settingsService.Load();
         _selectedTheme = settings.ThemePreference;
@@ -149,7 +152,9 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public string CurrentVersionDisplay =>
-        $"v{typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"}";
+        $"v{(_updateService?.CurrentVersion ?? typeof(MainViewModel).Assembly.GetName().Version)?.ToString(3) ?? "1.0.0"}";
+
+    public event EventHandler<ReleaseUpdateInfo>? UpdateAvailableDetected;
 
     public string UpdateStatusMessage
     {
@@ -172,11 +177,56 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    public Task CheckForUpdatesManualAsync()
+    public async Task CheckForUpdatesOnStartupAsync()
     {
-        UpdateStatusMessage = $"RouteNM {CurrentVersionDisplay} is up to date.";
-        AnnounceStatus(UpdateStatusMessage);
-        return Task.CompletedTask;
+        if (!AutoCheckUpdates || _updateService is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var result = await _updateService.CheckForUpdateAsync();
+            if (result.IsUpdateAvailable && result.LatestRelease is not null)
+            {
+                UpdateStatusMessage = $"Update v{result.LatestRelease.Version.ToString(3)} is available.";
+                UpdateAvailableDetected?.Invoke(this, result.LatestRelease);
+            }
+        }
+        catch
+        {
+            // Startup update checks must never interrupt offline usage.
+        }
+    }
+
+    public async Task CheckForUpdatesManualAsync()
+    {
+        if (_updateService is null)
+        {
+            UpdateStatusMessage = $"RouteNM {CurrentVersionDisplay} is up to date.";
+            AnnounceStatus(UpdateStatusMessage);
+            return;
+        }
+
+        UpdateStatusMessage = "Checking for updates...";
+        var result = await _updateService.CheckForUpdateAsync();
+
+        if (result.IsUpdateAvailable && result.LatestRelease is not null)
+        {
+            UpdateStatusMessage = $"Update v{result.LatestRelease.Version.ToString(3)} is available.";
+            AnnounceStatus(UpdateStatusMessage);
+            UpdateAvailableDetected?.Invoke(this, result.LatestRelease);
+        }
+        else if (!string.IsNullOrWhiteSpace(result.ErrorMessage))
+        {
+            UpdateStatusMessage = $"Could not check for updates: {result.ErrorMessage}";
+            AnnounceStatus(UpdateStatusMessage);
+        }
+        else
+        {
+            UpdateStatusMessage = $"RouteNM {CurrentVersionDisplay} is up to date.";
+            AnnounceStatus(UpdateStatusMessage);
+        }
     }
 
     public string RouteHeaderText =>
